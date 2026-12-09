@@ -1,3 +1,5 @@
+import type { PhoneNumberInText } from './base.js';
+
 export interface RegionInfo {
   name: string;
   code: string;
@@ -32,55 +34,36 @@ export interface AreaCodeTimeInfo {
   isQuietHours?: boolean;
 }
 
-export interface PhoneNumberWithGeoInfo {
-  index: number;
-  lastIndex: number;
-  areaCode: string | null;
-  e164: string | null;
-  format: string | null;
-  formattedNumber: string | null;
-  href: string | null;
-  localNumber: string | null;
-  rawNumber: string | undefined; // Can be undefined, matches base PhoneParts
-  regionCode: string | null;
-  // Geo-specific fields may be absent when no geographic enrichment is available.
-  timezoneOffset?: string | null;
-  daylightSavings?: boolean | null;
-  stateHasMultipleTimezones?: boolean | null;
-  areaCodeHasMultipleTimezones?: boolean | null;
-  estimatedTime?: boolean;
-  state?: StateInfo | null;
-  region?: RegionInfo | null;
-  localTimeReadable?: string;
-  localTime24Hour?: string;
-  isTCPAQuietHours?: boolean;
-  isCRTCQuietHours?: boolean;
-  isQuietHours?: boolean;
-}
+export interface PhoneNumberWithGeoInfo
+  extends PhoneNumberInText, Partial<AreaCodeTimeInfo>, Partial<RegionInfo> {}
 
 export function isDaylightSavingTime(date?: Date): boolean;
 
 export function formatTimeOffset(offset: string): string;
 
-export function offsetTieBreaker(timezones: string[], date: Date): string;
+export function shiftTimeOffset(offset: string, hours: number): string;
+export function offsetTieBreaker(
+  timezones: string[],
+  date: Date,
+): string | undefined;
 
 export function findTimeDetails(
   offset: string,
   date: Date,
-  stateName: string
+  stateName: string,
 ): TimeDetails;
 
 export function findTimeFromAreaCode(
-  areaCode: string,
-  date?: Date
+  areaCode: string | number,
+  date?: Date,
 ): AreaCodeTimeInfo;
 
 export function findRegionFromRegionCode(
   regionCode: string | number,
-  areaCode?: string
+  areaCode?: string | number,
 ): RegionInfo | undefined;
 
 export function findAllNumbersInfoInString(
-  text: string,
-  date?: Date
+  text?: string | null,
+  date?: Date,
 ): PhoneNumberWithGeoInfo[];

@@ -8,16 +8,22 @@
     "access": "public"
   },
   "type": "module",
-  "main": "src",
+  "main": "./src/base.js",
   "exports": {
-    ".": "./src/base.js",
-    "./geo": "./src/geo.js",
+    ".": {
+      "types": "./src/base.d.ts",
+      "default": "./src/base.js"
+    },
+    "./geo": {
+      "types": "./src/geo.d.ts",
+      "default": "./src/geo.js"
+    },
     "./strict": {
       "types": "./src/strict.d.ts",
       "default": "./src/strict.js"
     }
   },
-  "types": "src/index.d.ts",
+  "types": "./src/base.d.ts",
   "sideEffects": false,
   "repository": {
     "type": "git",
@@ -27,6 +33,7 @@
     "lint": "eslint ./src/*.js ./src/**/*.js",
     "format": "prettier --write ./src/*.js ./src/**/*.js",
     "test": "TZ=America/Los_Angeles vitest",
+    "test:types": "sh scripts/test-package-types.sh",
     "build": "node -e \"console.log('No build script for vanilla JS')\"",
     "prepare": "husky",
     "make-badges": "istanbul-badges-readme",
@@ -45,6 +52,7 @@
     "istanbul-badges-readme": "^1.9.0",
     "lint-staged": "^16.4.0",
     "prettier": "^3.8.1",
+    "typescript": "^5.9.3",
     "vitest": "^4.1.4"
   },
   "eslintConfig": {},
