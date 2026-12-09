@@ -277,7 +277,7 @@ There is additional functionality exposed as `export`, but the primary expected 
 
 #### findTimeFromAreaCode
 
-Returns an object with geographic and time related information for a given region.
+Returns geographic information and an estimated local time. If the area code spans several possible offsets and any destination is in quiet hours, the result uses a destination in quiet hours.
 
 _NOTE:_ This is only applicable for United States and Canada.
 
@@ -290,7 +290,7 @@ Example output for Arizona:
 
 ```javascript
 {
-  areaCodeHasMultipleTimezones: false,
+  areaCodeHasMultipleTimezones: true,
   daylightSavings: true,
   estimatedTime: true,
   isQuietHours: false,
@@ -306,8 +306,8 @@ Example output for Arizona:
     code: "AZ",
     name: "Arizona"
   },
-  stateHasMultipleTimezones: false,
-  timezoneOffset: "-07:00"
+  stateHasMultipleTimezones: true,
+  timezoneOffset: "-06:00"
 }
 ```
 
