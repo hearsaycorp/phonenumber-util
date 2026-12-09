@@ -163,6 +163,29 @@ describe('Extracting numbers from a larger string of text', () => {
     expect(output).toHaveLength(1);
     expect(output[0].e164).toBe('+12065557890');
   });
+
+  it('extracts adjacent numbers and returns their exact spans', () => {
+    const text = '📞 310-555-0123 212-555-0199 (206) 555-0120';
+    const results = findNumbersInString(text);
+    expect(results.map((result) => result.e164)).toEqual([
+      '+13105550123',
+      '+12125550199',
+      '+12065550120',
+    ]);
+    for (const result of results) {
+      expect(text.slice(result.index, result.lastIndex)).toBe(result.rawNumber);
+    }
+  });
+
+  it('does not return a suffix of a single overlong digit sequence', () => {
+    expect(
+      findNumbersInString('9876543219876543219876543219876543213105550123'),
+    ).toEqual([]);
+  });
+
+  it('does not reinterpret an unknown calling code as a domestic number', () => {
+    expect(findNumbersInString('Call +000 310 555 0123')).toEqual([]);
+  });
 });
 
 describe('Phone number formatting', () => {
@@ -252,6 +275,16 @@ describe('Creation of phone links for href', () => {
     expect(formatPhoneNumberLink(testNumbers.usIntl)).toBe('tel:+13103496200');
     expect(formatPhoneNumberLink(testNumbers.intl)).toBe('tel:+491712345678');
   });
+
+  it.each(['3105550123', '13105550123', '+13105550123'])(
+    'uses the same E.164 value and link for %s',
+    (input) => {
+      expect(getPhoneParts(input)).toMatchObject({
+        e164: '+13105550123',
+        href: 'tel:+13105550123',
+      });
+    },
+  );
 });
 
 describe('Phone number validation with description', () => {

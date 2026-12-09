@@ -240,7 +240,7 @@ Example for US with full area code provided ("310.349.9999"):
 
 Accepts a full string of text and returns an array of phone numbers extracted from within that text.
 
-The objects within this array will be identical to the object provided in the `getPhoneParts` above with the only exception being the addition of a `index` and `lastIndex` integer noting the start and end of the instance of that specific number within the provided string.
+Each result includes the fields from `getPhoneParts` and two offsets, `index` (inclusive) and `lastIndex` (exclusive). `text.slice(index, lastIndex)` returns the exact `rawNumber`.
 
 Example for US with full area code provided ("Hey there, my number is 310.349.9999. Please give me a call!"):
 
