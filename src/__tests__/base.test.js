@@ -10,6 +10,7 @@ import {
   formatPhoneNumber,
 } from '../base.js';
 import { describe, it, expect } from 'vitest';
+import { isStrictlyValidPhoneNumber } from '@yext/phonenumber-util/strict';
 
 const testNumbers = {
   3103491234: '1',
@@ -457,6 +458,19 @@ describe('Phone number validation', () => {
     expect(isValidPhoneNumber('310-496-32313')).toBe(false);
     expect(isValidPhoneNumber('5553496200')).toBe(false);
     expect(isValidPhoneNumber('4444444444')).toBe(false);
+  });
+});
+
+describe('Strict phone number validation', () => {
+  it('validates a complete number against its numbering plan', () => {
+    expect(isStrictlyValidPhoneNumber('310-555-0123')).toBe(true);
+    expect(isStrictlyValidPhoneNumber('  +44 20 7946 0123  ')).toBe(true);
+    expect(isStrictlyValidPhoneNumber('020 7946 0123', 'GB')).toBe(true);
+    expect(isStrictlyValidPhoneNumber('020 7946 0123')).toBe(false);
+    expect(isStrictlyValidPhoneNumber('account3105550123')).toBe(false);
+    expect(isStrictlyValidPhoneNumber('+13101230123')).toBe(false);
+    expect(isStrictlyValidPhoneNumber('+4434567')).toBe(false);
+    expect(isStrictlyValidPhoneNumber(null)).toBe(false);
   });
 });
 

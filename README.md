@@ -153,6 +153,24 @@ const invalidIntlNumber = '+000 97 123 4567';
 isValidPhoneNumber(invalidIntlNumber); // Returns `false` - "000" is not a valid region code
 ```
 
+#### isStrictlyValidPhoneNumber
+
+Import from `@yext/phonenumber-util/strict` to check the entire input against
+numbering-plan metadata from `libphonenumber-js`. National numbers default to
+the US. Pass an ISO country code as the second argument to validate a national
+number from elsewhere.
+
+```javascript
+import { isStrictlyValidPhoneNumber } from '@yext/phonenumber-util/strict';
+
+isStrictlyValidPhoneNumber('310-555-0123'); // true
+isStrictlyValidPhoneNumber('account3105550123'); // false
+isStrictlyValidPhoneNumber('020 7946 0123', 'GB'); // true
+```
+
+The result describes whether the number matches the numbering plan. Use a
+verification call or text to confirm that a number is reachable.
+
 #### isValidPhoneNumberWithDescription
 
 Returns an object that will contain a boolean of `isValid` which will behave exactly the same as `isValidPhoneNumber` (`true` or `false` based on whether the passed number is presumed to be valid or invalid) in addition to a string `description` that will contain one of the following values:

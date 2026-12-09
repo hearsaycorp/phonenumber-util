@@ -11,7 +11,11 @@
   "main": "src",
   "exports": {
     ".": "./src/base.js",
-    "./geo": "./src/geo.js"
+    "./geo": "./src/geo.js",
+    "./strict": {
+      "types": "./src/strict.d.ts",
+      "default": "./src/strict.js"
+    }
   },
   "types": "src/index.d.ts",
   "sideEffects": false,
@@ -51,5 +55,8 @@
     "**/*.{js,json,md}": [
       "npm run format"
     ]
+  },
+  "dependencies": {
+    "libphonenumber-js": "^1.13.18"
   }
 }
