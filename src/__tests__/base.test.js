@@ -461,6 +461,39 @@ describe('Phone number validation', () => {
   });
 });
 
+describe('In-service NANP area codes', () => {
+  it.each([
+    '235',
+    '274',
+    '324',
+    '327',
+    '353',
+    '428',
+    '436',
+    '465',
+    '624',
+    '821',
+    '861',
+    '924',
+    '975',
+  ])('validates and extracts numbers with area code %s', (areaCode) => {
+    const number = `${areaCode}-555-0123`;
+    expect(isValidPhoneNumber(number)).toBe(true);
+    expect(findNumbersInString(`Call ${number}.`)).toMatchObject([
+      { areaCode, e164: `+1${areaCode}5550123` },
+    ]);
+  });
+
+  it.each(['273', '387', '535', '822', '880'])(
+    'excludes planned or reserved code %s',
+    (areaCode) => {
+      const number = `${areaCode}-555-0123`;
+      expect(isValidPhoneNumber(number)).toBe(false);
+      expect(findNumbersInString(`Call ${number}.`)).toEqual([]);
+    },
+  );
+});
+
 describe('Strict phone number validation', () => {
   it('validates a complete number against its numbering plan', () => {
     expect(isStrictlyValidPhoneNumber('310-555-0123')).toBe(true);
