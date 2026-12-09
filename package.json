@@ -24,6 +24,11 @@
     }
   },
   "types": "./src/base.d.ts",
+  "files": [
+    "src/*.js",
+    "src/*.d.ts",
+    "THIRD-PARTY-NOTICES"
+  ],
   "sideEffects": false,
   "repository": {
     "type": "git",

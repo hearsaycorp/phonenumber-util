@@ -41,7 +41,7 @@ npx vitest run --coverage
 
 #### Release Process
 
-This package is automatically published to NPM via GitHub Actions when a new version tag is pushed.
+The **Publish to NPM** workflow is started manually in GitHub Actions after preparing a release.
 
 To publish a new version:
 
@@ -61,7 +61,7 @@ To publish a new version:
 
    This will run tests, linting, and push both commits and tags to GitHub.
 
-3. **GitHub Actions will automatically**:
+3. **Open Actions → Publish to NPM → Run workflow** and select the branch containing the version bump. The workflow will:
    - Run tests and linting
    - Publish to NPM with provenance
    - Use OIDC authentication for secure publishing
