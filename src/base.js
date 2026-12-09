@@ -9,7 +9,7 @@ import { PHONE_FORMATS } from './phoneFormats.js';
  * @property {string | null} formattedNumber
  * @property {string | null} href
  * @property {string | null} localNumber
- * @property {string | undefined} rawNumber
+ * @property {string | null | undefined} rawNumber
  * @property {string | null} regionCode
  */
 
@@ -21,6 +21,7 @@ import { PHONE_FORMATS } from './phoneFormats.js';
 
 /**
  * @typedef {PhoneParts & {
+ *   rawNumber: string,
  *   index: number,
  *   lastIndex: number,
  * }} PhoneNumberInText
@@ -77,19 +78,17 @@ export const formatPhoneNumberForE164 = ({
   areaCode,
   localNumber,
 }) => {
-  if ((regionCode !== '1' || areaCode) && regionCode && localNumber) {
-    // A US number passed with area code decoupled from the localNumber.  Assumes the format:
-    // regionCode: 1, areaCode: 310, localNumber: 3496200
-    if (regionCode === '1' && areaCode && localNumber.length === 7) {
-      return `+1${areaCode}${localNumber}`;
-    }
-    // Combine the region code and the formatted local number - this assumes US localNumber includes area code
-    // This is for all intl and all US with format:
-    // regionCode: 1, localNumber: 3103496200
-    return areaCode ? `+1${localNumber}` : `+${regionCode}${localNumber}`;
+  if (!regionCode || !localNumber || (regionCode === '1' && !areaCode)) {
+    return null;
   }
 
-  return null;
+  // NANP callers can pass either the seven-digit local number with a separate
+  // area code or the complete ten-digit national number.
+  const nationalNumber =
+    regionCode === '1' && localNumber.length === LOCAL_PHONE_LENGTH
+      ? areaCode + localNumber
+      : localNumber;
+  return `+${regionCode}${nationalNumber}`;
 };
 
 /**
@@ -106,17 +105,10 @@ export const formatPhoneNumberLink = ({
   areaCode,
   localNumber,
 }) => {
-  if (localNumber) {
-    if (regionCode === '1') {
-      return areaCode
-        ? `tel:+1${areaCode}${localNumber}`
-        : `tel:${localNumber}`;
-    } else {
-      return `tel:+${regionCode}${localNumber}`;
-    }
-  }
-
-  return null;
+  const dialableNumber =
+    formatPhoneNumberForE164({ regionCode, areaCode, localNumber }) ??
+    (regionCode === '1' ? localNumber : null);
+  return dialableNumber ? `tel:${dialableNumber}` : null;
 };
 
 /**
@@ -178,7 +170,7 @@ export const isValidPhoneNumber = (phoneNumber) => {
 /**
  * Extracts and formats parts of a phone number, including area code, region code, and local number.
  *
- * This function takes a phone number and optionally a region code, then processes it to extract
+ * This function takes a phone number, then processes it to extract
  * relevant parts like the area code, region code, and local number. It also validates the phone
  * number and ensures it conforms to specific formats, particularly for US numbers.
  *
@@ -198,22 +190,21 @@ export const getPhoneParts = (phoneNumber) => {
     regionCode: null,
   };
 
-  if (!phoneNumber) {
+  if (!phoneNumber || typeof phoneNumber !== 'string') {
     return phoneParts;
   }
 
   // Remove all non-digit characters except the leading '+'
-  let strippedPhoneNumber = sanitizeRawNumber(phoneNumber);
+  const strippedPhoneNumber = sanitizeRawNumber(phoneNumber.trim());
+  const hasCallingCode = strippedPhoneNumber.startsWith('+');
+  const digitCount = strippedPhoneNumber.length - Number(hasCallingCode);
 
   // The shortest length for a phone number (that we care about) is 7 digits.
   // The longest phone number is 15 digits.
-  if (
-    strippedPhoneNumber.replace(/\D/g, '').length >= MIN_PHONE_LENGTH &&
-    strippedPhoneNumber.replace(/\D/g, '').length <= MAX_PHONE_LENGTH
-  ) {
+  if (digitCount >= MIN_PHONE_LENGTH && digitCount <= MAX_PHONE_LENGTH) {
     // Extract the region code if not explicitly provided and it is part of the
     // phone number
-    if (strippedPhoneNumber.startsWith('+')) {
+    if (hasCallingCode) {
       // US number formatted with +12065551234
       if (
         strippedPhoneNumber.length === INTL_PHONE_WITH_PLUS_LENGTH &&
@@ -273,9 +264,6 @@ export const getPhoneParts = (phoneNumber) => {
       if (phoneParts.localNumber.length === US_PHONE_LENGTH) {
         phoneParts.areaCode = phoneParts.localNumber.slice(0, 3);
       }
-    } else if (phoneParts.localNumber) {
-      // General format for shorter numbers
-      phoneParts.localNumber = phoneParts.localNumber.replace(/\D/g, '');
     }
   }
 
@@ -326,32 +314,48 @@ export const findNumbersInString = (text) => {
     return [];
   }
 
-  const regex = new RegExp(VALID_PHONE_NUMBER, 'g');
-  let matches = [];
+  const regex = new RegExp(`(?<!\\d)${VALID_PHONE_NUMBER.source}(?!\\d)`, 'g');
+  const spaceBetweenGroups = new RegExp(`[${WHITESPACE}]+`, 'g');
+  const matches = [];
   let match;
 
-  // Regex finds possible matches. Go through each of them to further validate and extract relevant info.
   while ((match = regex.exec(text)) !== null) {
-    let number = match[0].trim(); // Access the captured group
+    const [candidate] = match;
+    const index = match.index;
+    let phoneParts = getPhoneParts(candidate);
 
-    // Ensure number is not just a partial match by checking it contains at least 6 digits.
-    if (
-      number.replace(new RegExp(`[${VALID_PUNCTUATION}]`, 'g'), '').length >= 6
-    ) {
-      const index = match.index;
-      const lastIndex = regex.lastIndex;
-      const phoneParts = getPhoneParts(number);
+    if (!phoneParts.formattedNumber) {
+      // Only split overlong candidates. Otherwise a malformed international
+      // number could be reinterpreted as a valid number after its calling code.
+      if (candidate.replace(/\D/g, '').length <= MAX_PHONE_LENGTH) continue;
 
-      // Presumed phone numbers may be invalidated by omission of formattedNumber from getPhoneParts.
-      // This will prevent short-numbers that omit area code from being fetched from a larger string since it may be unreliable.
-      if (phoneParts.formattedNumber) {
-        matches.push({
-          index,
-          lastIndex,
-          ...phoneParts,
-        });
+      // A greedy candidate can contain multiple numbers. Prefer the longest
+      // valid prefix ending before a space, then scan the remaining text again.
+      const spaces = [...candidate.matchAll(spaceBetweenGroups)];
+      for (let i = spaces.length - 1; i >= 0; i--) {
+        const space = spaces[i];
+        phoneParts = getPhoneParts(candidate.slice(0, space.index));
+        if (phoneParts.formattedNumber) {
+          regex.lastIndex = index + space.index + space[0].length;
+          break;
+        }
+      }
+
+      if (!phoneParts.formattedNumber) {
+        // A non-phone prefix such as a date can also mask a following number.
+        const firstSpace = spaces[0];
+        if (firstSpace) {
+          regex.lastIndex = index + firstSpace.index + firstSpace[0].length;
+        }
+        continue;
       }
     }
+
+    matches.push({
+      index,
+      lastIndex: index + phoneParts.rawNumber.length,
+      ...phoneParts,
+    });
   }
 
   return matches;

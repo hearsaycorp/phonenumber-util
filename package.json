@@ -1,6 +1,6 @@
 {
   "name": "@yext/phonenumber-util",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "author": "bajohnson@hearsaycorp.com",
   "license": "BSD-3-Clause",
   "description": "Utility for extracting and validating phone numbers",
@@ -8,12 +8,27 @@
     "access": "public"
   },
   "type": "module",
-  "main": "src",
+  "main": "./src/base.js",
   "exports": {
-    ".": "./src/base.js",
-    "./geo": "./src/geo.js"
+    ".": {
+      "types": "./src/base.d.ts",
+      "default": "./src/base.js"
+    },
+    "./geo": {
+      "types": "./src/geo.d.ts",
+      "default": "./src/geo.js"
+    },
+    "./strict": {
+      "types": "./src/strict.d.ts",
+      "default": "./src/strict.js"
+    }
   },
-  "types": "src/index.d.ts",
+  "types": "./src/base.d.ts",
+  "files": [
+    "src/*.js",
+    "src/*.d.ts",
+    "THIRD-PARTY-NOTICES"
+  ],
   "sideEffects": false,
   "repository": {
     "type": "git",
@@ -23,6 +38,7 @@
     "lint": "eslint ./src/*.js ./src/**/*.js",
     "format": "prettier --write ./src/*.js ./src/**/*.js",
     "test": "TZ=America/Los_Angeles vitest",
+    "test:types": "sh scripts/test-package-types.sh",
     "build": "node -e \"console.log('No build script for vanilla JS')\"",
     "prepare": "husky",
     "make-badges": "istanbul-badges-readme",
@@ -33,15 +49,16 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@vitest/coverage-v8": "^4.1.4",
-    "eslint": "^10.2.0",
-    "generate-license-file": "^4.1.1",
-    "globals": "^17.4.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "generate-license-file": "^4.2.5",
+    "globals": "^17.15.0",
     "husky": "^9.1.7",
     "istanbul-badges-readme": "^1.9.0",
-    "lint-staged": "^16.4.0",
-    "prettier": "^3.8.1",
-    "vitest": "^4.1.4"
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "eslintConfig": {},
   "lint-staged": {
@@ -51,5 +68,8 @@
     "**/*.{js,json,md}": [
       "npm run format"
     ]
+  },
+  "dependencies": {
+    "libphonenumber-js": "^1.13.18"
   }
 }

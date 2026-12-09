@@ -12,7 +12,7 @@ import { AREA_CODE_LIST } from '../areaCodeList.js';
 import { AREA_CODES, REGION_CODES } from '../phoneCodes.js';
 import { PHONE_FORMATS } from '../phoneFormats.js';
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 const invalidPhone = {
   timezoneOffset: null,
@@ -65,14 +65,14 @@ const portlandPhone = {
 };
 
 const arizonaPhoneJul = {
-  areaCodeHasMultipleTimezones: false,
+  areaCodeHasMultipleTimezones: true,
   daylightSavings: true,
   estimatedTime: true,
   isQuietHours: false,
   isTCPAQuietHours: false,
   localTime24Hour: '09:00:00',
   localTimeReadable: '9:00:00 AM',
-  stateHasMultipleTimezones: false,
+  stateHasMultipleTimezones: true,
   timezoneOffset: '-06:00',
   state: {
     name: 'Arizona',
@@ -93,7 +93,7 @@ const arizonaPhoneDec = {
   isTCPAQuietHours: false,
   localTime24Hour: '09:00:00',
   localTimeReadable: '9:00:00 AM',
-  stateHasMultipleTimezones: false,
+  stateHasMultipleTimezones: true,
   timezoneOffset: '-07:00',
   state: {
     name: 'Arizona',
@@ -128,9 +128,9 @@ const texasPhone = {
 };
 
 const floridaPhone = {
-  areaCodeHasMultipleTimezones: false,
+  areaCodeHasMultipleTimezones: true,
   daylightSavings: false,
-  estimatedTime: false,
+  estimatedTime: true,
   isQuietHours: false,
   isTCPAQuietHours: false,
   localTime24Hour: '10:00:00',
@@ -677,8 +677,10 @@ describe('Provides general time information for the given phone number (US and C
       findTimeFromAreaCode('709', new Date('2026-01-06T12:30:00.000Z')),
     ).toEqual(
       expect.objectContaining({
-        timezoneOffset: '-03:30',
+        timezoneOffset: '-04:00',
+        localTime24Hour: '08:30:00',
         daylightSavings: false,
+        isQuietHours: true,
         state: {
           name: 'Newfoundland and Labrador',
           code: 'NL',
@@ -691,7 +693,7 @@ describe('Provides general time information for the given phone number (US and C
       }),
     );
     expect(
-      findTimeFromAreaCode('879', new Date('2026-01-06T12:30:00.000Z')),
+      findTimeFromAreaCode('879', new Date('2026-01-06T13:00:00.000Z')),
     ).toEqual(
       expect.objectContaining({
         timezoneOffset: '-03:30',
@@ -704,46 +706,157 @@ describe('Provides general time information for the given phone number (US and C
     );
   });
 
-  it('handles seasonal area-code option sets as expected', () => {
+  it('uses British Columbia’s historical and permanent Pacific offsets', () => {
     expect(
       findTimeFromAreaCode('236', new Date('2026-01-06T16:00:00.000Z')),
-    ).toEqual(
-      expect.objectContaining({
-        timezoneOffset: '-07:00',
-        estimatedTime: false,
-        daylightSavings: false,
-      }),
-    );
+    ).toMatchObject({
+      timezoneOffset: '-08:00',
+      localTime24Hour: '08:00:00',
+      estimatedTime: true,
+      daylightSavings: false,
+      isQuietHours: true,
+    });
     expect(
-      findTimeFromAreaCode('236', new Date('2026-07-06T15:00:00.000Z')),
-    ).toEqual(
-      expect.objectContaining({
-        stateHasMultipleTimezones: true,
+      findTimeFromAreaCode('604', new Date('2026-12-06T15:00:00.000Z')),
+    ).toMatchObject({
+      timezoneOffset: '-07:00',
+      areaCodeHasMultipleTimezones: false,
+      estimatedTime: false,
+      daylightSavings: false,
+    });
+  });
+
+  it.each([
+    ['403', '2026-11-01T07:59:59Z', '-06:00', true],
+    ['403', '2026-11-01T08:00:00Z', '-06:00', false],
+    ['204', '2026-11-01T06:59:59Z', '-05:00', true],
+    ['204', '2026-11-01T07:00:00Z', '-05:00', false],
+  ])(
+    'reports the permanent time transition for %s at %s',
+    (areaCode, instant, offset, dst) => {
+      expect(findTimeFromAreaCode(areaCode, new Date(instant))).toMatchObject({
+        timezoneOffset: offset,
+        daylightSavings: dst,
+      });
+    },
+  );
+
+  it.each([
+    ['403', '2026-12-08T15:30:00Z', '-06:00'],
+    ['204', '2026-12-08T14:30:00Z', '-05:00'],
+    ['807', '2026-12-08T14:30:00Z', '-05:00'],
+  ])(
+    'uses the permanent offset for %s in winter',
+    (areaCode, instant, offset) => {
+      expect(findTimeFromAreaCode(areaCode, new Date(instant))).toMatchObject({
+        timezoneOffset: offset,
+        localTime24Hour: '09:30:00',
+        isQuietHours: false,
+        daylightSavings: false,
+        areaCodeHasMultipleTimezones: false,
+      });
+    },
+  );
+
+  it('still considers both B.C. offsets during winter for province-wide overlays', () => {
+    expect(
+      findTimeFromAreaCode('250', new Date('2026-12-08T15:30:00Z')),
+    ).toMatchObject({
+      timezoneOffset: '-07:00',
+      localTime24Hour: '08:30:00',
+      areaCodeHasMultipleTimezones: true,
+      isQuietHours: true,
+    });
+  });
+
+  it.each(['448', '850'])(
+    'considers Eastern time in Panhandle area code %s',
+    (areaCode) => {
+      expect(
+        findTimeFromAreaCode(areaCode, new Date('2026-07-16T01:30:00Z')),
+      ).toMatchObject({
+        timezoneOffset: '-04:00',
+        localTime24Hour: '21:30:00',
         areaCodeHasMultipleTimezones: true,
-        estimatedTime: true,
-        daylightSavings: true,
-      }),
-    );
+        isQuietHours: true,
+      });
+    },
+  );
+
+  it('considers Atlantic daylight time for eastern Québec', () => {
+    expect(
+      findTimeFromAreaCode('418', new Date('2026-07-18T21:30:00Z')),
+    ).toMatchObject({
+      timezoneOffset: '-03:00',
+      localTime24Hour: '18:30:00',
+      areaCodeHasMultipleTimezones: true,
+      isQuietHours: true,
+    });
+  });
+
+  it('reduces candidate timezones to distinct local offsets', () => {
     expect(
       findTimeFromAreaCode('306', new Date('2026-07-06T14:00:00.000Z')),
-    ).toEqual(
-      expect.objectContaining({
-        timezoneOffset: '-06:00',
-        estimatedTime: false,
-        daylightSavings: false,
-      }),
-    );
+    ).toMatchObject({
+      timezoneOffset: '-06:00',
+      areaCodeHasMultipleTimezones: false,
+      estimatedTime: false,
+    });
     expect(
       findTimeFromAreaCode('306', new Date('2026-01-06T14:00:00.000Z')),
-    ).toEqual(
-      expect.objectContaining({
-        stateHasMultipleTimezones: true,
-        areaCodeHasMultipleTimezones: true,
-        estimatedTime: true,
-        daylightSavings: false,
-      }),
-    );
+    ).toMatchObject({
+      timezoneOffset: '-06:00',
+      areaCodeHasMultipleTimezones: true,
+      estimatedTime: true,
+    });
   });
+
+  it.each([
+    ['2026-01-06T14:30:00Z', '-07:00', '07:30:00'],
+    ['2026-01-07T03:30:00Z', '-06:00', '21:30:00'],
+  ])(
+    'prefers a timezone in quiet hours at %s',
+    (instant, offset, localTime) => {
+      expect(findTimeFromAreaCode('432', new Date(instant))).toMatchObject({
+        timezoneOffset: offset,
+        localTime24Hour: localTime,
+        isQuietHours: true,
+        estimatedTime: true,
+      });
+    },
+  );
+
+  it.each(['UTC', 'America/Los_Angeles', 'America/Phoenix'])(
+    'uses destination DST rules with a %s host',
+    (TZ) => {
+      vi.stubEnv('TZ', TZ);
+      try {
+        expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(TZ);
+        expect(
+          findTimeFromAreaCode('212', new Date('2026-07-15T12:30:00Z')),
+        ).toMatchObject({
+          timezoneOffset: '-04:00',
+          localTime24Hour: '08:30:00',
+          isQuietHours: false,
+        });
+        expect(
+          findTimeFromAreaCode('212', new Date('2026-03-08T07:00:00Z')),
+        ).toMatchObject({
+          timezoneOffset: '-04:00',
+          localTime24Hour: '03:00:00',
+        });
+        expect(
+          findTimeDetails(
+            '-05:00',
+            new Date('2026-03-08T07:30:00Z'),
+            'New York',
+          ).localTime24Hour,
+        ).toBe('02:30:00');
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
 
   it('returns the invalid shape for unsupported area codes', () => {
     expect(

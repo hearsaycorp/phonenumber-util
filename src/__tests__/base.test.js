@@ -10,6 +10,7 @@ import {
   formatPhoneNumber,
 } from '../base.js';
 import { describe, it, expect } from 'vitest';
+import { isStrictlyValidPhoneNumber } from '@yext/phonenumber-util/strict';
 
 const testNumbers = {
   3103491234: '1',
@@ -163,6 +164,29 @@ describe('Extracting numbers from a larger string of text', () => {
     expect(output).toHaveLength(1);
     expect(output[0].e164).toBe('+12065557890');
   });
+
+  it('extracts adjacent numbers and returns their exact spans', () => {
+    const text = '📞 310-555-0123 212-555-0199 (206) 555-0120';
+    const results = findNumbersInString(text);
+    expect(results.map((result) => result.e164)).toEqual([
+      '+13105550123',
+      '+12125550199',
+      '+12065550120',
+    ]);
+    for (const result of results) {
+      expect(text.slice(result.index, result.lastIndex)).toBe(result.rawNumber);
+    }
+  });
+
+  it('does not return a suffix of a single overlong digit sequence', () => {
+    expect(
+      findNumbersInString('9876543219876543219876543219876543213105550123'),
+    ).toEqual([]);
+  });
+
+  it('does not reinterpret an unknown calling code as a domestic number', () => {
+    expect(findNumbersInString('Call +000 310 555 0123')).toEqual([]);
+  });
 });
 
 describe('Phone number formatting', () => {
@@ -252,6 +276,16 @@ describe('Creation of phone links for href', () => {
     expect(formatPhoneNumberLink(testNumbers.usIntl)).toBe('tel:+13103496200');
     expect(formatPhoneNumberLink(testNumbers.intl)).toBe('tel:+491712345678');
   });
+
+  it.each(['3105550123', '13105550123', '+13105550123'])(
+    'uses the same E.164 value and link for %s',
+    (input) => {
+      expect(getPhoneParts(input)).toMatchObject({
+        e164: '+13105550123',
+        href: 'tel:+13105550123',
+      });
+    },
+  );
 });
 
 describe('Phone number validation with description', () => {
@@ -424,6 +458,52 @@ describe('Phone number validation', () => {
     expect(isValidPhoneNumber('310-496-32313')).toBe(false);
     expect(isValidPhoneNumber('5553496200')).toBe(false);
     expect(isValidPhoneNumber('4444444444')).toBe(false);
+  });
+});
+
+describe('In-service NANP area codes', () => {
+  it.each([
+    '235',
+    '274',
+    '324',
+    '327',
+    '353',
+    '428',
+    '436',
+    '465',
+    '624',
+    '821',
+    '861',
+    '924',
+    '975',
+  ])('validates and extracts numbers with area code %s', (areaCode) => {
+    const number = `${areaCode}-555-0123`;
+    expect(isValidPhoneNumber(number)).toBe(true);
+    expect(findNumbersInString(`Call ${number}.`)).toMatchObject([
+      { areaCode, e164: `+1${areaCode}5550123` },
+    ]);
+  });
+
+  it.each(['273', '387', '535', '822', '880'])(
+    'excludes planned or reserved code %s',
+    (areaCode) => {
+      const number = `${areaCode}-555-0123`;
+      expect(isValidPhoneNumber(number)).toBe(false);
+      expect(findNumbersInString(`Call ${number}.`)).toEqual([]);
+    },
+  );
+});
+
+describe('Strict phone number validation', () => {
+  it('validates a complete number against its numbering plan', () => {
+    expect(isStrictlyValidPhoneNumber('310-555-0123')).toBe(true);
+    expect(isStrictlyValidPhoneNumber('  +44 20 7946 0123  ')).toBe(true);
+    expect(isStrictlyValidPhoneNumber('020 7946 0123', 'GB')).toBe(true);
+    expect(isStrictlyValidPhoneNumber('020 7946 0123')).toBe(false);
+    expect(isStrictlyValidPhoneNumber('account3105550123')).toBe(false);
+    expect(isStrictlyValidPhoneNumber('+13101230123')).toBe(false);
+    expect(isStrictlyValidPhoneNumber('+4434567')).toBe(false);
+    expect(isStrictlyValidPhoneNumber(null)).toBe(false);
   });
 });
 

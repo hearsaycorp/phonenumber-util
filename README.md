@@ -41,7 +41,7 @@ npx vitest run --coverage
 
 #### Release Process
 
-This package is automatically published to NPM via GitHub Actions when a new version tag is pushed.
+The **Publish to NPM** workflow is started manually in GitHub Actions after preparing a release.
 
 To publish a new version:
 
@@ -61,7 +61,7 @@ To publish a new version:
 
    This will run tests, linting, and push both commits and tags to GitHub.
 
-3. **GitHub Actions will automatically**:
+3. **Open Actions → Publish to NPM → Run workflow** and select the branch containing the version bump. The workflow will:
    - Run tests and linting
    - Publish to NPM with provenance
    - Use OIDC authentication for secure publishing
@@ -153,6 +153,24 @@ const invalidIntlNumber = '+000 97 123 4567';
 isValidPhoneNumber(invalidIntlNumber); // Returns `false` - "000" is not a valid region code
 ```
 
+#### isStrictlyValidPhoneNumber
+
+Import from `@yext/phonenumber-util/strict` to check the entire input against
+numbering-plan metadata from `libphonenumber-js`. National numbers default to
+the US. Pass an ISO country code as the second argument to validate a national
+number from elsewhere.
+
+```javascript
+import { isStrictlyValidPhoneNumber } from '@yext/phonenumber-util/strict';
+
+isStrictlyValidPhoneNumber('310-555-0123'); // true
+isStrictlyValidPhoneNumber('account3105550123'); // false
+isStrictlyValidPhoneNumber('020 7946 0123', 'GB'); // true
+```
+
+The result describes whether the number matches the numbering plan. Use a
+verification call or text to confirm that a number is reachable.
+
 #### isValidPhoneNumberWithDescription
 
 Returns an object that will contain a boolean of `isValid` which will behave exactly the same as `isValidPhoneNumber` (`true` or `false` based on whether the passed number is presumed to be valid or invalid) in addition to a string `description` that will contain one of the following values:
@@ -240,7 +258,7 @@ Example for US with full area code provided ("310.349.9999"):
 
 Accepts a full string of text and returns an array of phone numbers extracted from within that text.
 
-The objects within this array will be identical to the object provided in the `getPhoneParts` above with the only exception being the addition of a `index` and `lastIndex` integer noting the start and end of the instance of that specific number within the provided string.
+Each result includes the fields from `getPhoneParts` and two offsets, `index` (inclusive) and `lastIndex` (exclusive). `text.slice(index, lastIndex)` returns the exact `rawNumber`.
 
 Example for US with full area code provided ("Hey there, my number is 310.349.9999. Please give me a call!"):
 
@@ -277,7 +295,11 @@ There is additional functionality exposed as `export`, but the primary expected 
 
 #### findTimeFromAreaCode
 
-Returns an object with geographic and time related information for a given region.
+Returns geographic information and an estimated local time. If the area code spans several possible offsets and any destination is in quiet hours, the result uses a destination in quiet hours.
+
+The `daylightSavings` flag indicates seasonal daylight saving time. Areas with
+permanent offsets, including Alberta, Manitoba, and most of British Columbia,
+report `false` after their respective changes.
 
 _NOTE:_ This is only applicable for United States and Canada.
 
@@ -290,7 +312,7 @@ Example output for Arizona:
 
 ```javascript
 {
-  areaCodeHasMultipleTimezones: false,
+  areaCodeHasMultipleTimezones: true,
   daylightSavings: true,
   estimatedTime: true,
   isQuietHours: false,
@@ -306,8 +328,8 @@ Example output for Arizona:
     code: "AZ",
     name: "Arizona"
   },
-  stateHasMultipleTimezones: false,
-  timezoneOffset: "-07:00"
+  stateHasMultipleTimezones: true,
+  timezoneOffset: "-06:00"
 }
 ```
 

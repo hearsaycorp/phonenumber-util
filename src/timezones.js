@@ -1,155 +1,199 @@
 /**
- * Default timezone for each supported state, territory, or province.
+ * Default IANA timezone for each supported state, territory, or province.
  *
- * States with multiple timezones use their most common offset here, with
- * per-area-code exceptions stored in `STATES_WITH_MULTIPLE_TIMEZONES`.
+ * States with multiple timezones use their most common zone here, with
+ * per-area-code exceptions below.
  *
  * @type {Record<string, string>}
  */
 export const STATE_TIMEZONES = {
-  Alabama: '-06:00',
-  Alaska: '-09:00',
-  'American Samoa': '-11:00',
-  Arizona: '-07:00',
-  Arkansas: '-06:00',
-  California: '-08:00',
-  Colorado: '-07:00',
-  Connecticut: '-05:00',
-  Delaware: '-05:00',
-  Florida: '-05:00',
-  Georgia: '-05:00',
-  Guam: '+10:00',
-  Grenada: '-04:00',
-  Hawaii: '-10:00',
-  Idaho: '-07:00',
-  Illinois: '-06:00',
-  Indiana: '-05:00',
-  Iowa: '-06:00',
-  Kansas: '-06:00',
-  Kentucky: '-05:00',
-  Louisiana: '-06:00',
-  Maine: '-05:00',
-  Maryland: '-05:00',
-  Massachusetts: '-05:00',
-  Michigan: '-05:00',
-  Minnesota: '-06:00',
-  Mississippi: '-06:00',
-  Missouri: '-06:00',
-  Montana: '-07:00',
-  Nebraska: '-06:00',
-  Nevada: '-08:00',
-  'New Hampshire': '-05:00',
-  'New Jersey': '-05:00',
-  'New Mexico': '-07:00',
-  'New York': '-05:00',
-  'North Carolina': '-05:00',
-  'North Dakota': '-06:00',
-  'Northern Mariana Islands': '+10:00',
-  Ohio: '-05:00',
-  Oklahoma: '-06:00',
-  Oregon: '-08:00',
-  Pennsylvania: '-05:00',
-  'Puerto Rico': '-04:00',
-  'Rhode Island': '-05:00',
-  'South Carolina': '-05:00',
-  'South Dakota': '-06:00',
-  Tennessee: '-06:00',
-  Texas: '-06:00',
-  Utah: '-07:00',
-  Vermont: '-05:00',
-  'Virgin Islands': '-04:00',
-  Virginia: '-05:00',
-  Washington: '-08:00',
-  'Washington, DC': '-05:00',
-  'West Virginia': '-05:00',
-  Wisconsin: '-06:00',
-  Wyoming: '-07:00',
+  Alabama: 'America/Chicago',
+  Alaska: 'America/Anchorage',
+  'American Samoa': 'Pacific/Pago_Pago',
+  Arizona: 'America/Phoenix',
+  Arkansas: 'America/Chicago',
+  California: 'America/Los_Angeles',
+  Colorado: 'America/Denver',
+  Connecticut: 'America/New_York',
+  Delaware: 'America/New_York',
+  Florida: 'America/New_York',
+  Georgia: 'America/New_York',
+  Guam: 'Pacific/Guam',
+  Grenada: 'America/Grenada',
+  Hawaii: 'Pacific/Honolulu',
+  Idaho: 'America/Denver',
+  Illinois: 'America/Chicago',
+  Indiana: 'America/Indiana/Indianapolis',
+  Iowa: 'America/Chicago',
+  Kansas: 'America/Chicago',
+  Kentucky: 'America/New_York',
+  Louisiana: 'America/Chicago',
+  Maine: 'America/New_York',
+  Maryland: 'America/New_York',
+  Massachusetts: 'America/New_York',
+  Michigan: 'America/Detroit',
+  Minnesota: 'America/Chicago',
+  Mississippi: 'America/Chicago',
+  Missouri: 'America/Chicago',
+  Montana: 'America/Denver',
+  Nebraska: 'America/Chicago',
+  Nevada: 'America/Los_Angeles',
+  'New Hampshire': 'America/New_York',
+  'New Jersey': 'America/New_York',
+  'New Mexico': 'America/Denver',
+  'New York': 'America/New_York',
+  'North Carolina': 'America/New_York',
+  'North Dakota': 'America/Chicago',
+  'Northern Mariana Islands': 'Pacific/Guam',
+  Ohio: 'America/New_York',
+  Oklahoma: 'America/Chicago',
+  Oregon: 'America/Los_Angeles',
+  Pennsylvania: 'America/New_York',
+  'Puerto Rico': 'America/Puerto_Rico',
+  'Rhode Island': 'America/New_York',
+  'South Carolina': 'America/New_York',
+  'South Dakota': 'America/Chicago',
+  Tennessee: 'America/Chicago',
+  Texas: 'America/Chicago',
+  Utah: 'America/Denver',
+  Vermont: 'America/New_York',
+  'Virgin Islands': 'America/St_Thomas',
+  Virginia: 'America/New_York',
+  Washington: 'America/Los_Angeles',
+  'Washington, DC': 'America/New_York',
+  'West Virginia': 'America/New_York',
+  Wisconsin: 'America/Chicago',
+  Wyoming: 'America/Denver',
   // Canadian Provinces
-  Alberta: '-07:00',
-  'British Columbia': '-07:00',
-  Manitoba: '-06:00',
-  'New Brunswick': '-04:00',
-  'Newfoundland and Labrador': '-03:30',
-  'Northwest Territories': '-07:00',
-  'Nova Scotia': '-04:00',
-  Nunavut: '-05:00',
-  Ontario: '-05:00',
-  'Nova Scotia and Prince Edward Island': '-04:00',
-  Quebec: '-05:00',
-  Saskatchewan: '-06:00',
-  Yukon: '-07:00',
+  Alberta: 'America/Edmonton',
+  'British Columbia': 'America/Vancouver',
+  Manitoba: 'America/Winnipeg',
+  'New Brunswick': 'America/Moncton',
+  'Newfoundland and Labrador': 'America/St_Johns',
+  'Northwest Territories': 'America/Yellowknife',
+  'Nova Scotia': 'America/Halifax',
+  Nunavut: 'America/Iqaluit',
+  Ontario: 'America/Toronto',
+  'Nova Scotia and Prince Edward Island': 'America/Halifax',
+  Quebec: 'America/Toronto',
+  Saskatchewan: 'America/Regina',
+  Yukon: 'America/Whitehorse',
 };
 
 /**
  * Per-area-code timezone overrides for states or provinces that span multiple
  * timezones.
  *
- * @type {Record<string, Record<string, string | string[]>>}
+ * @type {Record<string, Record<string, string[]>>}
  */
-export const STATES_WITH_MULTIPLE_TIMEZONES = {
+export const AREA_CODE_TIMEZONES = {
+  Arizona: {
+    928: ['America/Denver', 'America/Phoenix'],
+  },
   Alaska: {
-    907: ['-09:00', '-10:00'],
+    907: ['America/Anchorage', 'America/Adak'],
   },
   Florida: {
-    850: '-06:00',
-    448: '-06:00',
+    448: ['America/Chicago', 'America/New_York'],
+    850: ['America/Chicago', 'America/New_York'],
   },
   Idaho: {
-    208: ['-07:00', '-08:00'],
-    986: ['-07:00', '-08:00'],
+    208: ['America/Denver', 'America/Los_Angeles'],
+    986: ['America/Denver', 'America/Los_Angeles'],
   },
   Indiana: {
-    219: ['-05:00', '-06:00'],
-    574: ['-05:00', '-06:00'],
-    812: ['-05:00', '-06:00'],
-    930: ['-05:00', '-06:00'],
+    219: ['America/New_York', 'America/Chicago'],
+    574: ['America/New_York', 'America/Chicago'],
+    812: ['America/New_York', 'America/Chicago'],
+    930: ['America/New_York', 'America/Chicago'],
   },
   Kansas: {
-    620: ['-06:00', '-07:00'],
-    785: ['-06:00', '-07:00'],
+    620: ['America/Chicago', 'America/Denver'],
+    785: ['America/Chicago', 'America/Denver'],
   },
   Kentucky: {
-    270: ['-05:00', '-06:00'],
-    364: ['-05:00', '-06:00'],
+    270: ['America/New_York', 'America/Chicago'],
+    364: ['America/New_York', 'America/Chicago'],
+    606: ['America/New_York', 'America/Chicago'],
   },
   Michigan: {
-    906: ['-05:00', '-06:00'],
+    906: ['America/New_York', 'America/Chicago'],
   },
   Nebraska: {
-    308: ['-06:00', '-07:00'],
-    402: ['-06:00', '-07:00'],
-    531: ['-06:00', '-07:00'],
+    308: ['America/Chicago', 'America/Denver'],
+    402: ['America/Chicago', 'America/Denver'],
+    531: ['America/Chicago', 'America/Denver'],
+  },
+  Nevada: {
+    // West Wendover observes Mountain time.
+    775: ['America/Los_Angeles', 'America/Denver'],
   },
   'North Dakota': {
-    701: ['-06:00', '-07:00'],
+    701: ['America/Chicago', 'America/Denver'],
   },
   Oregon: {
-    458: ['-08:00', '-07:00'],
-    541: ['-08:00', '-07:00'],
+    458: ['America/Los_Angeles', 'America/Denver'],
+    541: ['America/Los_Angeles', 'America/Denver'],
   },
   'South Dakota': {
-    605: ['-06:00', '-07:00'],
+    605: ['America/Chicago', 'America/Denver'],
   },
   Tennessee: {
-    423: ['-05:00', '-06:00'],
-    729: ['-05:00', '-06:00'],
-    865: ['-05:00', '-06:00'],
+    423: ['America/New_York', 'America/Chicago'],
+    729: ['America/New_York', 'America/Chicago'],
+    931: ['America/Chicago', 'America/New_York'],
   },
   Texas: {
-    432: ['-06:00', '-07:00'],
-    915: '-07:00',
+    432: ['America/Chicago', 'America/Denver'],
+    915: ['America/Denver', 'America/Chicago'],
   },
   // Canadian Provinces
+  'British Columbia': {
+    236: ['America/Edmonton', 'America/Vancouver', 'America/Dawson_Creek'],
+    250: ['America/Edmonton', 'America/Vancouver', 'America/Dawson_Creek'],
+    257: ['America/Edmonton', 'America/Vancouver', 'America/Dawson_Creek'],
+    672: ['America/Edmonton', 'America/Vancouver', 'America/Dawson_Creek'],
+    778: ['America/Edmonton', 'America/Vancouver', 'America/Dawson_Creek'],
+  },
   Ontario: {
-    807: ['-05:00', '-06:00'],
+    807: ['America/Toronto', 'America/Winnipeg'],
   },
   Quebec: {
-    367: '-04:00',
-    418: '-04:00',
-    581: '-04:00',
+    367: ['America/Toronto', 'America/Blanc-Sablon', 'America/Halifax'],
+    418: ['America/Toronto', 'America/Blanc-Sablon', 'America/Halifax'],
+    581: ['America/Toronto', 'America/Blanc-Sablon', 'America/Halifax'],
+  },
+  Saskatchewan: {
+    306: ['America/Regina', 'America/Edmonton'],
+    474: ['America/Regina', 'America/Edmonton'],
+    639: ['America/Regina', 'America/Edmonton'],
   },
   'Newfoundland and Labrador': {
-    709: ['-03:30', '-04:00'],
-    879: ['-03:30', '-04:00'],
+    709: ['America/St_Johns', 'America/Goose_Bay'],
+    879: ['America/St_Johns', 'America/Goose_Bay'],
+  },
+};
+
+/**
+ * Permanent Canadian offsets from the 2026 transitions. Apply them even when
+ * the runtime still ships older IANA timezone data.
+ * Source: https://data.iana.org/time-zones/tzdb/NEWS
+ *
+ * @type {Record<string, { from: number, offset: string }>}
+ */
+export const PERMANENT_TIMEZONE_OFFSETS = {
+  // Most of B.C. kept its spring-forward offset indefinitely.
+  'America/Vancouver': {
+    from: Date.parse('2026-03-08T10:00:00Z'),
+    offset: '-07:00',
+  },
+  // Alberta and Manitoba retained their summer offsets at the autumn change.
+  'America/Edmonton': {
+    from: Date.parse('2026-11-01T08:00:00Z'),
+    offset: '-06:00',
+  },
+  'America/Winnipeg': {
+    from: Date.parse('2026-11-01T07:00:00Z'),
+    offset: '-05:00',
   },
 };
