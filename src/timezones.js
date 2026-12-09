@@ -94,8 +94,8 @@ export const AREA_CODE_TIMEZONES = {
     907: ['America/Anchorage', 'America/Adak'],
   },
   Florida: {
-    850: ['America/Chicago'],
-    448: ['America/Chicago'],
+    448: ['America/Chicago', 'America/New_York'],
+    850: ['America/Chicago', 'America/New_York'],
   },
   Idaho: {
     208: ['America/Denver', 'America/Los_Angeles'],
@@ -114,6 +114,7 @@ export const AREA_CODE_TIMEZONES = {
   Kentucky: {
     270: ['America/New_York', 'America/Chicago'],
     364: ['America/New_York', 'America/Chicago'],
+    606: ['America/New_York', 'America/Chicago'],
   },
   Michigan: {
     906: ['America/New_York', 'America/Chicago'],
@@ -122,6 +123,10 @@ export const AREA_CODE_TIMEZONES = {
     308: ['America/Chicago', 'America/Denver'],
     402: ['America/Chicago', 'America/Denver'],
     531: ['America/Chicago', 'America/Denver'],
+  },
+  Nevada: {
+    // West Wendover observes Mountain time.
+    775: ['America/Los_Angeles', 'America/Denver'],
   },
   'North Dakota': {
     701: ['America/Chicago', 'America/Denver'],
@@ -136,11 +141,11 @@ export const AREA_CODE_TIMEZONES = {
   Tennessee: {
     423: ['America/New_York', 'America/Chicago'],
     729: ['America/New_York', 'America/Chicago'],
-    865: ['America/New_York', 'America/Chicago'],
+    931: ['America/Chicago', 'America/New_York'],
   },
   Texas: {
     432: ['America/Chicago', 'America/Denver'],
-    915: ['America/Denver'],
+    915: ['America/Denver', 'America/Chicago'],
   },
   // Canadian Provinces
   'British Columbia': {
@@ -154,9 +159,9 @@ export const AREA_CODE_TIMEZONES = {
     807: ['America/Toronto', 'America/Winnipeg'],
   },
   Quebec: {
-    367: ['America/Toronto', 'America/Blanc-Sablon'],
-    418: ['America/Toronto', 'America/Blanc-Sablon'],
-    581: ['America/Toronto', 'America/Blanc-Sablon'],
+    367: ['America/Toronto', 'America/Blanc-Sablon', 'America/Halifax'],
+    418: ['America/Toronto', 'America/Blanc-Sablon', 'America/Halifax'],
+    581: ['America/Toronto', 'America/Blanc-Sablon', 'America/Halifax'],
   },
   Saskatchewan: {
     306: ['America/Regina', 'America/Edmonton'],
@@ -166,5 +171,29 @@ export const AREA_CODE_TIMEZONES = {
   'Newfoundland and Labrador': {
     709: ['America/St_Johns', 'America/Goose_Bay'],
     879: ['America/St_Johns', 'America/Goose_Bay'],
+  },
+};
+
+/**
+ * Permanent Canadian offsets from the 2026 transitions. Apply them even when
+ * the runtime still ships older IANA timezone data.
+ * Source: https://data.iana.org/time-zones/tzdb/NEWS
+ *
+ * @type {Record<string, { from: number, offset: string }>}
+ */
+export const PERMANENT_TIMEZONE_OFFSETS = {
+  // Most of B.C. kept its spring-forward offset indefinitely.
+  'America/Vancouver': {
+    from: Date.parse('2026-03-08T10:00:00Z'),
+    offset: '-07:00',
+  },
+  // Alberta and Manitoba retained their summer offsets at the autumn change.
+  'America/Edmonton': {
+    from: Date.parse('2026-11-01T08:00:00Z'),
+    offset: '-06:00',
+  },
+  'America/Winnipeg': {
+    from: Date.parse('2026-11-01T07:00:00Z'),
+    offset: '-05:00',
   },
 };

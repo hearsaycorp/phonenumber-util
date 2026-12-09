@@ -128,9 +128,9 @@ const texasPhone = {
 };
 
 const floridaPhone = {
-  areaCodeHasMultipleTimezones: false,
+  areaCodeHasMultipleTimezones: true,
   daylightSavings: false,
-  estimatedTime: false,
+  estimatedTime: true,
   isQuietHours: false,
   isTCPAQuietHours: false,
   localTime24Hour: '10:00:00',
@@ -723,6 +723,74 @@ describe('Provides general time information for the given phone number (US and C
       areaCodeHasMultipleTimezones: false,
       estimatedTime: false,
       daylightSavings: false,
+    });
+  });
+
+  it.each([
+    ['403', '2026-11-01T07:59:59Z', '-06:00', true],
+    ['403', '2026-11-01T08:00:00Z', '-06:00', false],
+    ['204', '2026-11-01T06:59:59Z', '-05:00', true],
+    ['204', '2026-11-01T07:00:00Z', '-05:00', false],
+  ])(
+    'reports the permanent time transition for %s at %s',
+    (areaCode, instant, offset, dst) => {
+      expect(findTimeFromAreaCode(areaCode, new Date(instant))).toMatchObject({
+        timezoneOffset: offset,
+        daylightSavings: dst,
+      });
+    },
+  );
+
+  it.each([
+    ['403', '2026-12-08T15:30:00Z', '-06:00'],
+    ['204', '2026-12-08T14:30:00Z', '-05:00'],
+    ['807', '2026-12-08T14:30:00Z', '-05:00'],
+  ])(
+    'uses the permanent offset for %s in winter',
+    (areaCode, instant, offset) => {
+      expect(findTimeFromAreaCode(areaCode, new Date(instant))).toMatchObject({
+        timezoneOffset: offset,
+        localTime24Hour: '09:30:00',
+        isQuietHours: false,
+        daylightSavings: false,
+        areaCodeHasMultipleTimezones: false,
+      });
+    },
+  );
+
+  it('still considers both B.C. offsets during winter for province-wide overlays', () => {
+    expect(
+      findTimeFromAreaCode('250', new Date('2026-12-08T15:30:00Z')),
+    ).toMatchObject({
+      timezoneOffset: '-07:00',
+      localTime24Hour: '08:30:00',
+      areaCodeHasMultipleTimezones: true,
+      isQuietHours: true,
+    });
+  });
+
+  it.each(['448', '850'])(
+    'considers Eastern time in Panhandle area code %s',
+    (areaCode) => {
+      expect(
+        findTimeFromAreaCode(areaCode, new Date('2026-07-16T01:30:00Z')),
+      ).toMatchObject({
+        timezoneOffset: '-04:00',
+        localTime24Hour: '21:30:00',
+        areaCodeHasMultipleTimezones: true,
+        isQuietHours: true,
+      });
+    },
+  );
+
+  it('considers Atlantic daylight time for eastern Québec', () => {
+    expect(
+      findTimeFromAreaCode('418', new Date('2026-07-18T21:30:00Z')),
+    ).toMatchObject({
+      timezoneOffset: '-03:00',
+      localTime24Hour: '18:30:00',
+      areaCodeHasMultipleTimezones: true,
+      isQuietHours: true,
     });
   });
 

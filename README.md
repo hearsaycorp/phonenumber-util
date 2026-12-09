@@ -297,6 +297,10 @@ There is additional functionality exposed as `export`, but the primary expected 
 
 Returns geographic information and an estimated local time. If the area code spans several possible offsets and any destination is in quiet hours, the result uses a destination in quiet hours.
 
+The `daylightSavings` flag indicates seasonal daylight saving time. Areas with
+permanent offsets, including Alberta, Manitoba, and most of British Columbia,
+report `false` after their respective changes.
+
 _NOTE:_ This is only applicable for United States and Canada.
 
 ```javascript

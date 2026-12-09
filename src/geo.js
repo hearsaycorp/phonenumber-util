@@ -4,7 +4,11 @@ import {
   CRTC_QUIET_HOURS,
   CRTC_STATES,
 } from './compliance.js';
-import { AREA_CODE_TIMEZONES, STATE_TIMEZONES } from './timezones.js';
+import {
+  AREA_CODE_TIMEZONES,
+  PERMANENT_TIMEZONE_OFFSETS,
+  STATE_TIMEZONES,
+} from './timezones.js';
 import { findNumbersInString } from './base.js';
 
 /**
@@ -207,9 +211,10 @@ function formatTimeZoneName(timeZone, date, style) {
     .find((part) => part.type === 'timeZoneName').value;
 }
 
-// British Columbia adopted UTC-07:00 on March 8, 2026. Use a fixed IANA zone
-// after the change so this also works on runtimes with older timezone data.
-const VANCOUVER_PERMANENT_TIME = Date.parse('2026-03-08T10:00:00Z');
+function getTimeZoneOffset(timeZone, date) {
+  const offsetName = formatTimeZoneName(timeZone, date, 'longOffset');
+  return offsetName === 'GMT' ? '+00:00' : offsetName.slice(3);
+}
 
 /**
  * Estimates the local time and quiet hours for an area code. If several
@@ -240,29 +245,31 @@ export function findTimeFromAreaCode(areaCode, date = new Date()) {
   }
 
   const defaultZone = STATE_TIMEZONES[name];
-  if (!defaultZone || Number.isNaN(date.getTime())) return result;
+  const instant = date.getTime();
+  if (!defaultZone || Number.isNaN(instant)) return result;
 
   const overrides = AREA_CODE_TIMEZONES[name];
   const zones = overrides?.[areaCode] ?? [defaultZone];
   const candidates = new Map();
-  for (const zone of zones) {
-    const timeZone =
-      zone === 'America/Vancouver' && date.getTime() >= VANCOUVER_PERMANENT_TIME
-        ? 'Etc/GMT+7'
-        : zone;
-    const offsetName = formatTimeZoneName(timeZone, date, 'longOffset');
-    const offset = offsetName === 'GMT' ? '+00:00' : offsetName.slice(3);
+  for (const timeZone of zones) {
+    const rule = PERMANENT_TIMEZONE_OFFSETS[timeZone];
+    const hasPermanentOffset = !!rule && instant >= rule.from;
+    const offset = hasPermanentOffset
+      ? rule.offset
+      : getTimeZoneOffset(timeZone, date);
+
     if (!candidates.has(offset)) {
       candidates.set(offset, {
         timeZone,
         offset,
+        hasPermanentOffset,
         ...findTimeDetails(offset, date, name),
       });
     }
   }
 
   const times = [...candidates.values()];
-  const { timeZone, offset, ...details } =
+  const { timeZone, offset, hasPermanentOffset, ...details } =
     times.find((candidate) => candidate.isQuietHours) ?? times[0];
   const areaCodeHasMultipleTimezones = times.length > 1;
 
@@ -272,9 +279,9 @@ export function findTimeFromAreaCode(areaCode, date = new Date()) {
     timezoneOffset: offset,
     stateHasMultipleTimezones: !!overrides,
     areaCodeHasMultipleTimezones,
-    daylightSavings: /Daylight|Summer/.test(
-      formatTimeZoneName(timeZone, date, 'long'),
-    ),
+    daylightSavings:
+      !hasPermanentOffset &&
+      /Daylight|Summer/.test(formatTimeZoneName(timeZone, date, 'long')),
     estimatedTime: areaCodeHasMultipleTimezones,
   };
 }
